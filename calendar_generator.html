@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendar Link Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121212;
+      --panel: #171717;
+      --border: #cfcfcf;
+      --muted: #9aa0a6;
+      --text: #f5f5f5;
+      --input: #101010;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    main { padding: 20px; }
+
+    label {
+      display: block;
+      color: #00a1a7;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 13px 15px;
+      font: inherit;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .grid { display: grid; gap: 16px; }
+    .two { grid-template-columns: 2fr 1fr; }
+    .date-row { grid-template-columns: 1fr 1fr; align-items: end; }
+
+    .checkbox-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0 4px;
+    }
+
+    .checkbox-row input { width: auto; }
+    .checkbox-row label { margin: 0; }
+
+    .outputs {
+      margin-top: 24px;
+      border-top: 1px solid #555;
+      padding-top: 18px;
+    }
+
+    .output-row {
+      display: grid;
+      grid-template-columns: 52px 1fr auto auto;
+      align-items: center;
+      border: 1px solid var(--border);
+      margin: 8px 0 18px;
+      min-height: 48px;
+    }
+
+    .icon {
+      display: grid;
+      place-items: center;
+      background: #f8f8f8;
+      height: 100%;
+      font-weight: 800;
+    }
+
+    .google { color: #4285f4; }
+    .ics { color: #111; }
+    .office, .outlook, .live { color: #0078d4; }
+
+    .url {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 16px;
+      font-weight: 600;
+    }
+
+    button, a.button {
+      height: 48px;
+      border: 0;
+      border-left: 1px solid var(--border);
+      background: #222;
+      color: var(--text);
+      padding: 0 14px;
+      cursor: pointer;
+      font: inherit;
+      text-decoration: none;
+      display: grid;
+      place-items: center;
+    }
+
+    button:hover, a.button:hover { background: #2d2d2d; }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+
+    code { color: #ddd; }
+
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      .two, .date-row { grid-template-columns: 1fr; }
+      .output-row { grid-template-columns: 44px 1fr; }
+      .output-row button, .output-row a.button {
+        grid-column: span 2;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>Calendar Link Generator</header>
+
+    <main>
+      <div class="grid two">
+        <div>
+          <label for="title">Title</label>
+          <input id="title" value="Event Title">
+        </div>
+        <div>
+          <label for="location">Location</label>
+          <input id="location" value="Location">
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label for="timezone">Timezone</label>
+        <select id="timezone">
+          <option value="America/Chicago" selected>America/Chicago (Central Time)</option>
+          <option value="America/New_York">America/New_York (Eastern Time)</option>
+          <option value="America/Denver">America/Denver (Mountain Time)</option>
+          <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time)</option>
+          <option value="UTC">UTC</option>
+        </select>
+      </div>
+
+      <div class="checkbox-row">
+        <input id="allDay" type="checkbox">
+        <label for="allDay">All day event?</label>
+      </div>
+
+      <div class="grid date-row" style="margin-top:14px;">
+        <div>
+          <label for="start">From</label>
+          <input id="start" type="datetime-local" >
+        </div>
+        <div>
+          <label for="end">To</label>
+          <input id="end" type="datetime-local" >
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <label for="description">Description</label>
+        <textarea id="description"></textarea>
+      </div>
+
+      <section class="outputs">
+        <label>Google Calendar</label>
+        <div class="output-row">
+          <div class="icon google">G</div>
+          <div id="googleUrl" class="url"></div>
+          <button type="button" data-copy="googleUrl">Copy</button>
+          <a id="openGoogle" class="button" target="_blank" rel="noopener">Open</a>
+        </div>
+
+        <label>ICS File</label>
+        <div class="output-row">
+          <div class="icon ics">ICS</div>
+          <div id="icsFileName" class="url"></div>
+          <button type="button" id="copyIcs">Copy ICS</button>
+          <a id="downloadIcs" class="button" download="event.ics">Download</a>
+        </div>
+
+        <label>Office 365 / Microsoft 365</label>
+        <div class="output-row">
+          <div class="icon office">O365</div>
+          <div id="office365Url" class="url"></div>
+          <button type="button" data-copy="office365Url">Copy</button>
+          <a id="openOffice365" class="button" target="_blank" rel="noopener">Open</a>
+        </div>
+
+        <label>Outlook Web</label>
+        <div class="output-row">
+          <div class="icon outlook">O</div>
+          <div id="outlookUrl" class="url"></div>
+          <button type="button" data-copy="outlookUrl">Copy</button>
+          <a id="openOutlook" class="button" target="_blank" rel="noopener">Open</a>
+        </div>
+
+        <label>Outlook Live / Personal Microsoft Account</label>
+        <div class="output-row">
+          <div class="icon live">Live</div>
+          <div id="liveUrl" class="url"></div>
+          <button type="button" data-copy="liveUrl">Copy</button>
+          <a id="openLive" class="button" target="_blank" rel="noopener">Open</a>
+        </div>
+
+        <div class="small">
+ 
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let currentIcsText = "";
+    let currentIcsObjectUrl = "";
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatBasicDateTime(localValue) {
+      return localValue.replace(/[-:]/g, "") + "00";
+    }
+
+    function formatIcsLocalDateTime(localValue) {
+      const [date, time] = localValue.split("T");
+      const [year, month, day] = date.split("-");
+      const [hour, minute] = time.split(":");
+      return `${year}${month}${day}T${hour}${minute}00`;
+    }
+
+    function formatIcsDate(localValue) {
+      return localValue.slice(0, 10).replace(/-/g, "");
+    }
+
+    function formatIcsUtcNow() {
+      const d = new Date();
+      return (
+        d.getUTCFullYear() +
+        pad(d.getUTCMonth() + 1) +
+        pad(d.getUTCDate()) +
+        "T" +
+        pad(d.getUTCHours()) +
+        pad(d.getUTCMinutes()) +
+        pad(d.getUTCSeconds()) +
+        "Z"
+      );
+    }
+
+    function escapeIcsText(text) {
+      return String(text || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\r?\n/g, "\\n")
+        .replace(/;/g, "\\;")
+        .replace(/,/g, "\\,");
+    }
+
+    function foldIcsLine(line) {
+      // Simple RFC-style folding at 73 chars. Good enough for normal event text.
+      const max = 73;
+      let out = "";
+      while (line.length > max) {
+        out += line.slice(0, max) + "\r\n ";
+        line = line.slice(max);
+      }
+      return out + line;
+    }
+
+    function makeSafeFileName(title) {
+      const name = (title || "event")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return (name || "event") + ".ics";
+    }
+
+    function makeMicrosoftUrl(host, legacyLivePath = false) {
+      const title = $("title").value.trim();
+      const location = $("location").value.trim();
+      const body = $("description").value.trim();
+      const allDay = $("allDay").checked;
+      const start = $("start").value;
+      const end = $("end").value;
+
+      const url = legacyLivePath
+        ? new URL(host + "/calendar/0/action/compose")
+        : new URL(host + "/calendar/deeplink/compose");
+
+      url.searchParams.set("path", "/calendar/action/compose");
+      url.searchParams.set("rru", "addevent");
+      url.searchParams.set("allday", allDay ? "true" : "false");
+      url.searchParams.set("startdt", start);
+      url.searchParams.set("enddt", end);
+      url.searchParams.set("subject", title);
+      url.searchParams.set("location", location);
+      url.searchParams.set("body", body);
+      return url.toString();
+    }
+
+    
+    function toUtcString(localValue) {
+      const d = new Date(localValue);
+      return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    }
+
+    function makeIcsText() {
+      const title = $("title").value.trim();
+      const location = $("location").value.trim();
+      const body = $("description").value.trim();
+      const tz = $("timezone").value;
+      const allDay = $("allDay").checked;
+      const start = $("start").value;
+      const end = $("end").value;
+      const uid = `${Date.now()}-${Math.random().toString(36).slice(2)}@calendar-link-generator`;
+
+      let lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Calendar Link Generator//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${formatIcsUtcNow()}`
+      ];
+
+      if (allDay) {
+        lines.push(`DTSTART;VALUE=DATE:${formatIcsDate(start)}`);
+        lines.push(`DTEND;VALUE=DATE:${formatIcsDate(end)}`);
+      } else {
+        lines.push(`DTSTART:${toUtcString(start)}`);
+        lines.push(`DTEND:${toUtcString(end)}`);
+      }
+
+      lines.push(`SUMMARY:${escapeIcsText(title)}`);
+      if (location) lines.push(`LOCATION:${escapeIcsText(location)}`);
+      if (body) lines.push(`DESCRIPTION:${escapeIcsText(body)}`);
+
+      lines.push(
+        "END:VEVENT",
+        "END:VCALENDAR"
+      );
+
+      return lines.map(foldIcsLine).join("\r\n") + "\r\n";
+    }
+
+    function buildUrls() {
+      const title = $("title").value.trim();
+      const location = $("location").value.trim();
+      const body = $("description").value.trim();
+      const tz = $("timezone").value;
+      const allDay = $("allDay").checked;
+      const start = $("start").value;
+      const end = $("end").value;
+
+      const google = new URL("https://calendar.google.com/calendar/render");
+      google.searchParams.set("action", "TEMPLATE");
+      google.searchParams.set("text", title);
+      google.searchParams.set("location", location);
+      google.searchParams.set("details", body);
+      google.searchParams.set("ctz", tz);
+
+      if (allDay) {
+        const startDate = start.slice(0, 10).replace(/-/g, "");
+        const endDate = end.slice(0, 10).replace(/-/g, "");
+        google.searchParams.set("dates", `${startDate}/${endDate}`);
+      } else {
+        google.searchParams.set("dates", `${formatBasicDateTime(start)}/${formatBasicDateTime(end)}`);
+      }
+
+      const urls = {
+        googleUrl: google.toString(),
+        office365Url: makeMicrosoftUrl("https://outlook.office365.com"),
+        outlookUrl: makeMicrosoftUrl("https://outlook.office.com"),
+        liveUrl: makeMicrosoftUrl("https://outlook.live.com", true)
+      };
+
+      $("googleUrl").textContent = urls.googleUrl;
+      $("openGoogle").href = urls.googleUrl;
+
+      currentIcsText = makeIcsText();
+      const fileName = makeSafeFileName(title);
+      $("icsFileName").textContent = fileName;
+      $("downloadIcs").download = fileName;
+
+      if (currentIcsObjectUrl) URL.revokeObjectURL(currentIcsObjectUrl);
+      currentIcsObjectUrl = URL.createObjectURL(
+        new Blob([currentIcsText], { type: "text/calendar;charset=utf-8" })
+      );
+      $("downloadIcs").href = currentIcsObjectUrl;
+
+      $("office365Url").textContent = urls.office365Url;
+      $("openOffice365").href = urls.office365Url;
+
+      $("outlookUrl").textContent = urls.outlookUrl;
+      $("openOutlook").href = urls.outlookUrl;
+
+      $("liveUrl").textContent = urls.liveUrl;
+      $("openLive").href = urls.liveUrl;
+    }
+
+    async function copyText(id) {
+      await navigator.clipboard.writeText($(id).textContent);
+    }
+
+    async function copyIcsText() {
+      await navigator.clipboard.writeText(currentIcsText);
+    }
+
+    ["title", "location", "timezone", "allDay", "start", "end", "description"].forEach(id => {
+      $(id).addEventListener("input", buildUrls);
+      $(id).addEventListener("change", buildUrls);
+    });
+
+    document.querySelectorAll("[data-copy]").forEach(button => {
+      button.addEventListener("click", () => copyText(button.dataset.copy));
+    });
+
+    $("copyIcs").addEventListener("click", copyIcsText);
+
+    
+function setDefaultTomorrowNoon() {
+  const now = new Date();
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  tomorrow.setHours(12, 0, 0, 0);
+
+  const end = new Date(tomorrow);
+  end.setHours(13);
+
+  function pad(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function format(d) {
+    return (
+      d.getFullYear() + "-" +
+      pad(d.getMonth() + 1) + "-" +
+      pad(d.getDate()) + "T" +
+      pad(d.getHours()) + ":" +
+      pad(d.getMinutes())
+    );
+  }
+
+  $("start").value = format(tomorrow);
+  $("end").value = format(end);
+}
+
+setDefaultTomorrowNoon();
+buildUrls();
+  </script>
+</body>
+</html>
