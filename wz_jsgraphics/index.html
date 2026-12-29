@@ -1,0 +1,45 @@
+<html>
+<head>
+<title> </title>
+
+<script type="text/javascript" src="wz_jsgraphics.js"></script>
+
+
+<script type="text/javascript">
+
+function myDrawFunction(){
+// Call jsGraphics() with no parameters if drawing within the entire document 
+var jg = new jsGraphics("Canvas");    // Use the "Canvas" div for drawing 
+jg.setColor("maroon");
+jg.fillEllipse(450, -5, 40, 70); 
+jg.setStroke(1);
+jg.setColor("#ff6666");
+jg.drawPolyline(new Array(90, 640, 90), new Array(0, 25, 90));
+jg.setColor("green");
+jg.drawRect(100,40,200,18);
+jg.setColor("blue");
+jg.setStroke(Stroke.DOTTED); 
+jg.drawRect(-20,0,32,50);
+jg.drawEllipse(250,10,100,100);
+jg.paint(); 
+
+}
+
+//var jg_doc = new jsGraphics(); // draw directly into document
+//var jg = new jsGraphics("myCanvas");
+//var jg2 = new jsGraphics("anotherCanvas");
+
+//myDrawFunction();
+
+
+</script> 
+
+
+</head>
+<body onload="myDrawFunction();">
+<div onclick="myDrawFunction();" id="Canvas" style="border:1px solid gray;position:relative;height:500px;width:500px;"></div>
+
+Example JavaScript Drawing Code
+
+</body>
+</html>
